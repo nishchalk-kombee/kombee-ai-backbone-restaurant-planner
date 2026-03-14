@@ -1,0 +1,219 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kombee AI Backbone Control Room</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='css/common.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}">
+</head>
+<body>
+    <div class="page-shell">
+        <div class="ambient ambient-one"></div>
+        <div class="ambient ambient-two"></div>
+        <header class="hero">
+            <div class="hero-copy">
+                <div class="eyebrow">Phase 1 MVP</div>
+                <h1>Kombee AI Backbone Control Room</h1>
+                <p>
+                    Route tasks through the orchestration backbone, inspect the selected model path,
+                    and review guardrails, retries, observability, and execution logs in one responsive workspace.
+                </p>
+                <div class="hero-badges">
+                    <span class="badge">{{ app_name }}</span>
+                    <span class="badge">Primary model: {{ default_model }}</span>
+                    <span class="badge">RAG: {{ "enabled" if rag_enabled else "ready" }}</span>
+                </div>
+            </div>
+            <div class="hero-panel glass">
+                <div class="mini-stat">
+                    <span class="mini-label">Reasoning Slot</span>
+                    <strong>{{ reasoning_model }}</strong>
+                </div>
+                <div class="mini-stat">
+                    <span class="mini-label">Coding Slot</span>
+                    <strong>{{ coding_model }}</strong>
+                </div>
+                <div class="mini-stat">
+                    <span class="mini-label">Lightweight Slot</span>
+                    <strong>{{ lightweight_model }}</strong>
+                </div>
+                <div class="nav-links">
+                    <a class="ghost-link" href="/restaurant">Open Restaurant Planner</a>
+                    <a class="ghost-link" href="/docs">Open API Docs</a>
+                </div>
+            </div>
+        </header>
+
+        <main class="dashboard">
+            <section class="workspace glass">
+                <div class="section-head">
+                    <div>
+                        <div class="eyebrow">Prompt Workspace</div>
+                        <h2>Send a task through the backbone</h2>
+                    </div>
+                    <div class="pulse-status" id="requestStatus">Idle</div>
+                </div>
+
+                <div class="sample-grid">
+                    <button class="sample-card" type="button" data-prompt="Design an AI orchestration strategy for a restaurant inventory assistant." data-format="markdown">
+                        <span>Reasoning</span>
+                        <strong>Architecture planning</strong>
+                    </button>
+                    <button class="sample-card" type="button" data-prompt="Write a Python function that validates menu upload payloads and returns structured errors." data-format="markdown">
+                        <span>Coding</span>
+                        <strong>Validator generation</strong>
+                    </button>
+                    <button class="sample-card" type="button" data-prompt="Summarize the current route decision in two short bullet points." data-format="markdown">
+                        <span>Lightweight</span>
+                        <strong>Fast summary</strong>
+                    </button>
+                </div>
+
+                <form id="orchestrationForm" class="control-form">
+                    <label class="field">
+                        <span>User Prompt</span>
+                        <textarea id="userPrompt" name="userPrompt" rows="10" placeholder="Describe the task you want the Kombee backbone to route and execute." required></textarea>
+                    </label>
+
+                    <div class="control-row">
+                        <label class="field compact">
+                            <span>Preferred Output</span>
+                            <select id="preferredOutput" name="preferredOutput">
+                                <option value="markdown">Markdown</option>
+                                <option value="json">JSON</option>
+                                <option value="text">Text</option>
+                            </select>
+                        </label>
+
+                        <div class="action-row">
+                            <button id="submitButton" class="primary-button" type="submit">Route Request</button>
+                            <button id="clearButton" class="secondary-button" type="button">Clear</button>
+                        </div>
+                    </div>
+                </form>
+
+                <section class="flow-panel">
+                    <div class="section-head compact-head">
+                        <div>
+                            <div class="eyebrow">Backbone Flow</div>
+                            <h3>Live execution stages</h3>
+                        </div>
+                    </div>
+                    <div class="flow-grid" id="flowGrid">
+                        <div class="flow-step" data-step="gateway">API Gateway</div>
+                        <div class="flow-step" data-step="classifier">Classification</div>
+                        <div class="flow-step" data-step="router">Model Routing</div>
+                        <div class="flow-step" data-step="guardrails">Guardrails</div>
+                        <div class="flow-step" data-step="formatter">Formatting</div>
+                        <div class="flow-step" data-step="logging">Observability</div>
+                    </div>
+                </section>
+            </section>
+
+            <section class="results-column">
+                <section class="insight-strip glass">
+                    <div class="insight-card">
+                        <span>Task Type</span>
+                        <strong id="taskTypeValue">Waiting</strong>
+                    </div>
+                    <div class="insight-card">
+                        <span>Model Route</span>
+                        <strong id="modelValue">Not selected</strong>
+                    </div>
+                    <div class="insight-card">
+                        <span>Retries</span>
+                        <strong id="retryValue">0</strong>
+                    </div>
+                    <div class="insight-card">
+                        <span>Provider</span>
+                        <strong id="providerValue">Unknown</strong>
+                    </div>
+                    <div class="insight-card">
+                        <span>Total Tokens</span>
+                        <strong id="tokensValue">0</strong>
+                    </div>
+                    <div class="insight-card">
+                        <span>Finish Reason</span>
+                        <strong id="finishReasonValue">N/A</strong>
+                    </div>
+                </section>
+
+                <section class="response-panel glass">
+                    <div class="section-head">
+                        <div>
+                            <div class="eyebrow">Output</div>
+                            <h2>Execution response</h2>
+                        </div>
+                        <div class="panel-actions">
+                            <button id="refreshLogsButton" class="secondary-button" type="button">Refresh Logs</button>
+                            <button id="copyButton" class="secondary-button" type="button">Copy Output</button>
+                        </div>
+                    </div>
+
+                    <div class="tab-row">
+                        <button class="tab-button active" type="button" data-tab-target="response">Response</button>
+                        <button class="tab-button" type="button" data-tab-target="trace">Trace</button>
+                        <button class="tab-button" type="button" data-tab-target="payload">Payload</button>
+                        <button class="tab-button" type="button" data-tab-target="logs">Logs</button>
+                    </div>
+
+                    <div class="tab-panel active" data-tab-panel="response">
+                        <pre id="responseOutput" class="response-output">No request has been routed yet.</pre>
+                    </div>
+                    <div class="tab-panel" data-tab-panel="trace">
+                        <div class="trace-grid">
+                            <article class="trace-card">
+                                <h3>Classification</h3>
+                                <p id="classificationTrace">No trace yet.</p>
+                            </article>
+                            <article class="trace-card">
+                                <h3>Complexity & Cost</h3>
+                                <p id="complexityTrace">No trace yet.</p>
+                            </article>
+                            <article class="trace-card">
+                                <h3>Validation</h3>
+                                <p id="validationTrace">No trace yet.</p>
+                            </article>
+                            <article class="trace-card">
+                                <h3>Execution</h3>
+                                <p id="executionTrace">No trace yet.</p>
+                            </article>
+                            <article class="trace-card">
+                                <h3>Observability</h3>
+                                <p id="observabilityTrace">No trace yet.</p>
+                            </article>
+                        </div>
+                    </div>
+                    <div class="tab-panel" data-tab-panel="payload">
+                        <pre id="payloadOutput" class="response-output">Awaiting payload.</pre>
+                    </div>
+                    <div class="tab-panel" data-tab-panel="logs">
+                        <div class="logs-toolbar">
+                            <p id="logsMeta" class="logs-meta">Loading recent execution logs...</p>
+                        </div>
+                        <div id="logsList" class="logs-list">
+                            <div class="history-empty">Loading logs...</div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="history-panel glass">
+                    <div class="section-head">
+                        <div>
+                            <div class="eyebrow">Recent Runs</div>
+                            <h2>Request history</h2>
+                        </div>
+                    </div>
+                    <div id="historyList" class="history-list">
+                        <div class="history-empty">No runs captured yet.</div>
+                    </div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', path='js/common.js') }}" defer></script>
+    <script src="{{ url_for('static', path='js/app.js') }}" defer></script>
+</body>
+</html>

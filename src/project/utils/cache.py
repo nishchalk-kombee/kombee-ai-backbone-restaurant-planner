@@ -1,0 +1,2 @@
+class SimpleCache(dict):
+    pass

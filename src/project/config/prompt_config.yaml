@@ -1,0 +1,3 @@
+default_output: markdown
+summary_style: concise
+restaurant_summary_bullets: true

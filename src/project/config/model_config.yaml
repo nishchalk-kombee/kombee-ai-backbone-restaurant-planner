@@ -1,0 +1,4 @@
+default_model: gemini-2.0-flash
+reasoning_model: gemini-2.0-flash
+coding_model: gemini-2.0-flash
+lightweight_model: gemini-2.0-flash-lite

@@ -1,0 +1,371 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kombee Restaurant Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='css/common.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', path='css/restaurant.css') }}">
+</head>
+<body class="restaurant-body">
+    <div class="restaurant-page-shell">
+        <div class="ambient ambient-one"></div>
+        <div class="ambient ambient-two"></div>
+
+        <header class="restaurant-hero">
+            <section class="restaurant-hero-copy glass">
+                <div class="eyebrow">Restaurant MVP</div>
+                <h1>Restaurant Inventory Planner</h1>
+                <p>
+                    Generate the next ingredient order cart from live PostgreSQL stock, recent purchase history,
+                    and a real restaurant menu without leaving the control room.
+                </p>
+                <div class="hero-badges restaurant-badges">
+                    <span class="badge">{{ app_name }}</span>
+                    <span class="badge">Vegetarian dataset</span>
+                    <span class="badge">PostgreSQL: {{ restaurant_database_label }}</span>
+                    <span class="badge">Vector Store: {{ menu_store_path }}</span>
+                </div>
+                <div class="restaurant-link-row">
+                    <a class="ghost-link" href="/">Backbone Control Room</a>
+                    <a class="ghost-link" href="/docs">Open API Docs</a>
+                </div>
+            </section>
+
+            <aside class="restaurant-hero-panel glass">
+                <div class="restaurant-db-top">
+                    <div>
+                        <div class="eyebrow">Database Pulse</div>
+                        <h2 id="dbConnectionValue">Checking connection...</h2>
+                        <p id="dbMessageValue" class="restaurant-muted">Loading PostgreSQL status and table counts.</p>
+                    </div>
+                    <div class="pulse-status" id="dbStatusChip">Checking</div>
+                </div>
+
+                <div class="restaurant-mini-grid">
+                    <article class="restaurant-mini-card">
+                        <span>Users</span>
+                        <strong id="dbUsersValue">0</strong>
+                    </article>
+                    <article class="restaurant-mini-card">
+                        <span>Products</span>
+                        <strong id="dbProductsValue">0</strong>
+                    </article>
+                    <article class="restaurant-mini-card">
+                        <span>Orders</span>
+                        <strong id="dbOrdersValue">0</strong>
+                    </article>
+                    <article class="restaurant-mini-card">
+                        <span>Recent 30d</span>
+                        <strong id="dbRecentValue">0</strong>
+                    </article>
+                </div>
+
+                <div class="restaurant-db-note">
+                    <strong>Planner mode</strong>
+                    <span>Ingest the menu, blend it with live stock and order history, and return a clean purchase cart.</span>
+                </div>
+            </aside>
+        </header>
+
+        <main class="restaurant-dashboard">
+            <section class="restaurant-workspace glass">
+                <div class="section-head">
+                    <div>
+                        <div class="eyebrow">Planner Workspace</div>
+                        <h2>Build the next purchase cart</h2>
+                    </div>
+                    <div class="pulse-status" id="planningStatusChip">Idle</div>
+                </div>
+
+                <div id="dbCallout" class="restaurant-callout">
+                    Waiting for live database status.
+                </div>
+
+                <div class="restaurant-sample-grid">
+                    <button class="restaurant-sample" type="button" data-sample="north-indian">
+                        <span>North Indian</span>
+                        <strong>Dinner service</strong>
+                    </button>
+                    <button class="restaurant-sample" type="button" data-sample="quick-serve">
+                        <span>Quick-serve</span>
+                        <strong>Combo menu</strong>
+                    </button>
+                    <button class="restaurant-sample" type="button" data-sample="breakfast">
+                        <span>Breakfast</span>
+                        <strong>Rush hour</strong>
+                    </button>
+                </div>
+
+                <form id="planForm" class="restaurant-form">
+                    <div class="restaurant-control-row">
+                        <label class="restaurant-control-card">
+                            <span class="restaurant-toolbar-label">Restaurant User</span>
+                            <select id="userSelect"></select>
+                        </label>
+
+                        <label class="restaurant-control-card">
+                            <span class="restaurant-toolbar-label">Planning Window</span>
+                            <div class="restaurant-range-wrap">
+                                <input id="planningDays" type="range" min="1" max="30" value="7">
+                                <strong id="planningDaysValue">7 days</strong>
+                            </div>
+                        </label>
+
+                        <label class="restaurant-control-card restaurant-toggle-card">
+                            <input id="includeSummary" type="checkbox" checked>
+                            <div class="restaurant-toggle-copy">
+                                <span>AI Summary</span>
+                                <small>Generate concise ops note</small>
+                            </div>
+                        </label>
+                    </div>
+
+                    <section class="restaurant-menu-studio">
+                        <div class="section-head compact-head restaurant-studio-head">
+                            <div>
+                                <div class="eyebrow">Menu Studio</div>
+                                <h3>Compose the service menu visually</h3>
+                            </div>
+                            <div class="restaurant-builder-stats">
+                                <article class="restaurant-builder-pill">
+                                    <span>Dishes</span>
+                                    <strong id="menuBuilderDishCount">0</strong>
+                                </article>
+                                <article class="restaurant-builder-pill">
+                                    <span>Total Covers</span>
+                                    <strong id="menuBuilderServingCount">0</strong>
+                                </article>
+                            </div>
+                        </div>
+
+                        <div class="restaurant-studio-grid">
+                            <aside class="restaurant-preview-board">
+                                <div class="restaurant-preview-head">
+                                    <div>
+                                        <div class="eyebrow">Live Menu Board</div>
+                                        <h3>Today's service mix</h3>
+                                    </div>
+                                </div>
+                                <div id="menuPreviewList" class="restaurant-preview-list">
+                                    <div class="restaurant-preview-empty">Start with a preset or tap dish cards to build the menu.</div>
+                                </div>
+                            </aside>
+
+                            <div class="restaurant-catalog-shell">
+                                <div class="restaurant-filter-row" aria-label="Dish filters">
+                                    <button class="restaurant-filter-chip is-active" type="button" data-builder-filter="all">All Dishes</button>
+                                    <button class="restaurant-filter-chip" type="button" data-builder-filter="signature">Signature</button>
+                                    <button class="restaurant-filter-chip" type="button" data-builder-filter="quick-serve">Quick-serve</button>
+                                    <button class="restaurant-filter-chip" type="button" data-builder-filter="breakfast">Breakfast</button>
+                                </div>
+                                <div id="dishCatalog" class="restaurant-dish-catalog"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div class="restaurant-composer-grid">
+                        <label class="restaurant-dropzone" id="dropzone" for="menuFile">
+                            <input id="menuFile" type="file" accept=".pdf,.txt" hidden>
+                            <div class="restaurant-drop-copy">
+                                <span class="restaurant-drop-kicker">Menu Upload</span>
+                                <strong id="fileNameValue">Drop a PDF or TXT menu here, or click to browse</strong>
+                                <small>Use a file when you want ingestion and cart planning in one run.</small>
+                            </div>
+                            <span class="restaurant-drop-meta">PDF / TXT</span>
+                        </label>
+
+                        <label class="field restaurant-menu-field">
+                            <span>Menu Text</span>
+                            <textarea id="menuText" rows="11" placeholder="Paneer Butter Masala x 18&#10;Butter Naan x 36&#10;Dal Tadka x 20&#10;Veg Biryani x 15"></textarea>
+                        </label>
+                    </div>
+
+                    <div class="action-row restaurant-action-row">
+                        <button class="primary-button" type="submit">Generate Order Cart</button>
+                        <button class="secondary-button" id="clearComposer" type="button">Clear Composer</button>
+                    </div>
+                </form>
+
+                <section class="restaurant-flow-panel">
+                    <div class="section-head compact-head">
+                        <div>
+                            <div class="eyebrow">Execution Flow</div>
+                            <h3>Live execution stages</h3>
+                        </div>
+                    </div>
+                    <div class="restaurant-flow-grid">
+                        <div class="restaurant-flow-step" id="stepConnect">Validate PostgreSQL</div>
+                        <div class="restaurant-flow-step" id="stepIngest">Ingest menu</div>
+                        <div class="restaurant-flow-step" id="stepRetrieve">Pull stock + history</div>
+                        <div class="restaurant-flow-step" id="stepForecast">Forecast demand</div>
+                        <div class="restaurant-flow-step" id="stepCart">Assemble cart</div>
+                    </div>
+                </section>
+            </section>
+
+            <section class="restaurant-results-column">
+                <section class="restaurant-insight-strip glass">
+                    <article class="restaurant-insight-card">
+                        <span>Detected Dishes</span>
+                        <strong id="dishCountValue">0</strong>
+                    </article>
+                    <article class="restaurant-insight-card">
+                        <span>Items to Order</span>
+                        <strong id="itemCountValue">0</strong>
+                    </article>
+                    <article class="restaurant-insight-card">
+                        <span>Total Quantity</span>
+                        <strong id="quantityValue">0</strong>
+                    </article>
+                    <article class="restaurant-insight-card">
+                        <span>Top Shortage</span>
+                        <strong id="topShortageValue">-</strong>
+                    </article>
+                </section>
+
+                <section class="restaurant-response-panel glass">
+                    <div class="section-head">
+                        <div>
+                            <div class="eyebrow">Restaurant Results</div>
+                            <h2>Decision workspace</h2>
+                        </div>
+                        <div class="panel-actions">
+                            <button class="secondary-button" id="restaurantRefreshLogsButton" type="button">Refresh Logs</button>
+                        </div>
+                    </div>
+
+                    <div class="tab-row restaurant-tab-row" role="tablist" aria-label="Restaurant planner result views">
+                        <button class="tab-button restaurant-tab-button active" type="button" data-tab-target="cart">Cart</button>
+                        <button class="tab-button restaurant-tab-button" type="button" data-tab-target="summary">Summary</button>
+                        <button class="tab-button restaurant-tab-button" type="button" data-tab-target="signals">Signals</button>
+                        <button class="tab-button restaurant-tab-button" type="button" data-tab-target="logs">Logs</button>
+                        <button class="tab-button restaurant-tab-button" type="button" data-tab-target="payload">Payload</button>
+                    </div>
+
+                    <section class="tab-panel active restaurant-tab-panel" data-tab-panel="cart">
+                        <div class="restaurant-panel-title">
+                            <div>
+                                <div class="eyebrow">Order Cart</div>
+                                <h3>Ingredient recommendation table</h3>
+                            </div>
+                        </div>
+                        <div class="table-shell">
+                            <table class="data-table" id="planTable">
+                                <thead>
+                                    <tr>
+                                        <th>Ingredient</th>
+                                        <th>Stock</th>
+                                        <th>Predicted Need</th>
+                                        <th>Order Qty</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td colspan="4">No plan generated yet.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="tab-panel restaurant-tab-panel" data-tab-panel="summary">
+                        <div class="restaurant-summary-layout">
+                            <section class="restaurant-detail-card">
+                                <div class="restaurant-panel-title">
+                                    <div>
+                                        <div class="eyebrow">Planner Summary</div>
+                                        <h3>Ops-ready recommendation</h3>
+                                    </div>
+                                </div>
+                                <pre id="restaurantSummary" class="response-output compact-output">No restaurant plan yet.</pre>
+                            </section>
+
+                            <section class="restaurant-detail-card">
+                                <div class="restaurant-panel-title">
+                                    <div>
+                                        <div class="eyebrow">Priority View</div>
+                                        <h3>Highest urgency ingredients</h3>
+                                    </div>
+                                </div>
+                                <div id="priorityCards" class="restaurant-priority-grid">
+                                    <div class="history-empty">Run a restaurant plan to see the highest-priority ingredients.</div>
+                                </div>
+                            </section>
+                        </div>
+                    </section>
+
+                    <section class="tab-panel restaurant-tab-panel" data-tab-panel="signals">
+                        <div class="restaurant-signals-layout">
+                            <section class="restaurant-detail-card">
+                                <div class="restaurant-panel-title">
+                                    <div>
+                                        <div class="eyebrow">Menu Context</div>
+                                        <h3>Menu knowledge snippets</h3>
+                                    </div>
+                                </div>
+                                <div id="snippetList" class="snippet-list">
+                                    <div class="history-empty">No menu snippets yet.</div>
+                                </div>
+                            </section>
+
+                            <section class="restaurant-detail-card">
+                                <div class="restaurant-panel-title">
+                                    <div>
+                                        <div class="eyebrow">Extracted Dishes</div>
+                                        <h3>Parsed menu items</h3>
+                                    </div>
+                                </div>
+                                <div id="dishPills" class="restaurant-pill-grid">
+                                    <div class="history-empty">No dishes parsed yet.</div>
+                                </div>
+                            </section>
+
+                            <section class="restaurant-detail-card restaurant-detail-card-wide">
+                                <div class="restaurant-panel-title">
+                                    <div>
+                                        <div class="eyebrow">Recent Runs</div>
+                                        <h3>Reusable restaurant inputs</h3>
+                                    </div>
+                                </div>
+                                <div id="historyList" class="restaurant-history-list">
+                                    <div class="history-empty">No runs stored yet.</div>
+                                </div>
+                            </section>
+                        </div>
+                    </section>
+
+                    <section class="tab-panel restaurant-tab-panel" data-tab-panel="logs">
+                        <div class="restaurant-panel-title">
+                            <div>
+                                <div class="eyebrow">Execution Logs</div>
+                                <h3>Restaurant planner activity</h3>
+                            </div>
+                        </div>
+                        <div class="logs-toolbar">
+                            <p id="restaurantLogsMeta" class="logs-meta">Loading recent execution logs...</p>
+                        </div>
+                        <div id="restaurantLogsList" class="logs-list">
+                            <div class="history-empty">Loading logs...</div>
+                        </div>
+                    </section>
+
+                    <section class="tab-panel restaurant-tab-panel" data-tab-panel="payload">
+                        <div class="restaurant-panel-title restaurant-payload-head">
+                            <div>
+                                <div class="eyebrow">Payload</div>
+                                <h3>Latest response</h3>
+                            </div>
+                            <button class="secondary-button" id="copyPayloadButton" type="button">Copy JSON</button>
+                        </div>
+                        <pre id="restaurantPayload" class="response-output compact-output">Awaiting planner response.</pre>
+                    </section>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', path='js/common.js') }}" defer></script>
+    <script src="{{ url_for('static', path='js/restaurant.js') }}" defer></script>
+</body>
+</html>
